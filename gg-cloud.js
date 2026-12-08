@@ -13,6 +13,10 @@ function start(){if(!window.CloudSync)return;
  Storage.prototype.removeItem=function(k){del.call(this,k);if(this===localStorage&&k===KEY)CloudSync.changed()};
  try{if(sessionStorage.getItem('gg.cloud.loaded')){sessionStorage.removeItem('gg.cloud.loaded');CloudSync.showBar('다른 기기의 배치도를 불러왔어요','확인',function(){})}}catch(e){}
  CloudSync.init({app:'gonggando',title:'공간도',compact:true,
+  start:{title:'공간도',icon:'/gonggando/favicon.svg',
+   lead:'사무실 <b>배치도</b>를 m 단위로 그려요.',
+   feats:['폰·아이패드·PC에서 같은 배치도','기기를 바꿔도 클라우드에서 복구'],
+   theme:{bg:'#ffffff',fg:'#1b1914',sub:'#5f6b66',line:'#c9d3cf',ac:'#2d4a3e',acfg:'#ffffff',btn:'#2d4a3e',btnfg:'#ffffff',bd:'0',r:'14px'}},
   what:'지금 배치도(바닥·공간·가구)',
   note:'지금 배치도 한 장이 맞춰져요. 두 기기에서 동시에 고치면 이 기기 쪽을 따라요.',
   theme:{bg:'#fffcf6',fg:'#1b1914',sub:'#6e6860',line:'#d4cdc0',accent:'#2d4a3e',acfg:'#fff',btn:'#fff',btnfg:'#1f1f1f'},
