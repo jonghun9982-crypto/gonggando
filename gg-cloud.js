@@ -12,7 +12,7 @@ function start(){if(!window.CloudSync)return;
  Storage.prototype.setItem=function(k,v){set.call(this,k,v);if(this===localStorage&&k===KEY)CloudSync.changed()};
  Storage.prototype.removeItem=function(k){del.call(this,k);if(this===localStorage&&k===KEY)CloudSync.changed()};
  try{if(sessionStorage.getItem('gg.cloud.loaded')){sessionStorage.removeItem('gg.cloud.loaded');CloudSync.showBar('다른 기기의 배치도를 불러왔어요','확인',function(){})}}catch(e){}
- CloudSync.init({app:'gonggando',title:'공간도',compact:true,
+ CloudSync.init({app:'gonggando',title:'공간도',compact:true,lineBottom:'calc(196px + env(safe-area-inset-bottom))',   // 상태 한 줄: 아래 안내 띠 위에
   start:{title:'공간도',icon:'/gonggando/favicon.svg',
    lead:'사무실 <b>배치도</b>를 m 단위로 그려요.',
    feats:['폰·아이패드·PC에서 같은 배치도','기기를 바꿔도 클라우드에서 복구'],
