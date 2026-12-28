@@ -12,6 +12,16 @@ function isLS(s){try{return s===window.localStorage}catch(e){return false}}
 function g(k){try{return rawGet.call(localStorage,k)}catch(e){return null}}
 function setRaw(k,v){try{rawSet.call(localStorage,k,v)}catch(e){}}
 function delRaw(k){try{rawDel.call(localStorage,k)}catch(e){}}
+/* 시안: 배치도는 기기(localStorage)에 저장하지 않고 메모리에만 둬요. 기기에 남아 있던 예전 배치도는 읽지도 지우지도 않아요. */
+var memPlan=null,memMode=false;
+var MCK='gonggando.cache.uid.memory',memCK=null;
+function memGet(){return memPlan}
+function memSet(v){memPlan=String(v)}
+function memDel(){memPlan=null}
+function enterMem(){memMode=true}
+enterMem();
+function leaveMem(){memMode=false;memPlan=null}
+function planText(){var st=findStore();if(!st)return null;var s=st.getState();return JSON.stringify({version:1,room:s.room,zones:s.zones,furniture:s.furniture})}
 
 var EMPTY={version:1,room:{name:'새 공간',widthM:12,depthM:8},zones:[],furniture:[]};
 var SAMPLE={version:1,room:{name:'예시 사무실',widthM:12,depthM:8},zones:[
@@ -34,12 +44,18 @@ function locked(){return mode!=='user'}
 
 /* 저장소 지키기 */
 SP.getItem=function(k){
+  if(k===MCK&&isLS(this))return memCK;   // 시안: '이 기기 사본이 이 계정 것' 표시는 메모리에만. 새로고침하면 항상 클라우드를 먼저 받아요
+  if(k===KEY&&isLS(this)&&memMode)return memGet();
   if(k===KEY&&isLS(this)&&locked())return null;   // 처음 화면(서버가 그린 기본 배치)과 같게 읽은 뒤, 화면이 뜬 다음 빈 배치도로 바꿔요
   return rawGet.call(this,k)};
 SP.setItem=function(k,v){
+  if(k===MCK&&isLS(this)){memCK=String(v);return}
+  if(k===KEY&&isLS(this)&&memMode){memSet(v);return}
   if(k===KEY&&isLS(this)&&locked())return;
   return rawSet.call(this,k,v)};
 SP.removeItem=function(k){
+  if(k===MCK&&isLS(this)){memCK=null;return}
+  if(k===KEY&&isLS(this)&&memMode){memDel();return}
   if(k===KEY&&isLS(this)&&locked())return;
   return rawDel.call(this,k)};
 if(!cachedUser())mode=(g(P+'on')==='1'&&g(P+'skip')!=='1')?'locked':'guest';
@@ -175,7 +191,7 @@ function setMode(m){
   applied='';
   if(m==='user'){
     if(was!=='boot'){ /* 로그인 직후: 저장된 사본을 화면에 다시 불러오기 */
-      var t=null;try{t=JSON.parse(rawGet.call(localStorage,KEY)||'null')}catch(e){}
+      var t=null;try{t=JSON.parse((memMode?memGet():rawGet.call(localStorage,KEY))||'null')}catch(e){}
       if(!(t&&t.version===1&&t.room))t=EMPTY;
       showPlan(t);applied='real';
     }
@@ -195,7 +211,7 @@ var booted=false;setInterval(function(){if(!booted){var st=findStore();if(!(st&&
 document.addEventListener('visibilitychange',function(){if(!document.hidden)tick()});
 
 /* 둘러보기·불러오기 전 편집 막기 */
-var ALLOW='.gg-sbar,.gg-empty,.gg-dlg-bg,.cs,.cs-start,.cs-bar,#csBar,.gaset,#gaSet';
+var ALLOW='.gg-sbar,.gg-empty,.gg-dlg-bg,.cs,.cs-start,.cs-bar,#csBar,.gaset,#gaSet,#ggHam,#ggDrawer,#ggDrawerBg,#ggStart';
 var VIEW_LABELS={'축소':1,'확대':1,'패널 닫기':1,'닫기':1,'100%':1};
 function viewOnly(t){
   var btn=t.closest&&t.closest('button,[role=button],summary,a');
@@ -240,7 +256,8 @@ var aclick=HTMLAnchorElement.prototype.click;
 HTMLAnchorElement.prototype.click=function(){if(locked()&&this.download){tell();return}return aclick.apply(this,arguments)};
 
 window.GGGate={mode:function(){return mode},sampleOn:function(){return guestSample},toggleSample:toggleSample,askLogin:askLogin,refresh:tick,
- raw:{get:function(k){return g(k)},set:setRaw,del:delRaw},KEY:KEY,EMPTY:EMPTY,
+ raw:{get:function(k){return k===KEY&&memMode?memGet():g(k)},set:function(k,v){if(k===KEY&&memMode){memSet(v);return}setRaw(k,v)},del:function(k){if(k===KEY&&memMode){memDel();return}delRaw(k)}},
+ mem:{enter:enterMem,leave:leaveMem,on:function(){return memMode},get:memGet,planText:planText,findStore:function(){return findStore()},showPlan:showPlan,EMPTY:EMPTY,SAMPLE:SAMPLE},KEY:KEY,EMPTY:EMPTY,
  showEmpty:function(){showPlan(EMPTY)}};
 
 })();

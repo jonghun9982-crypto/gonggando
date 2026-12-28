@@ -252,7 +252,7 @@ function startRender(){var want=startWant();
   +(e?'<p class="ss-err" role="alert">'+esc(hint(e))+'</p>':'')
   +(wait?'<p class="ss-wait">로그인 중…</p>':'<button type="button" class="ss-g" data-ss="in"'+(!F&&online&&!err?' disabled':'')+'>'+G+'<span>'+(!F&&online&&!err?'준비 중…':(e?'Google로 다시 시도':'Google로 로그인'))+'</span></button>')
   +'<button type="button" class="ss-skip" data-ss="skip">'+(O.loginToRecord?'로그인 없이 둘러보기':'로그인 없이 쓰기')+'</button>'
-  +'<p class="ss-note">'+(O.loginToRecord?'로그인하지 않아도 빈 화면이나 <b>예시 데이터</b>로 둘러볼 수 있어요. <b>기록 저장</b>은 로그인한 뒤에 할 수 있고, 기록은 내 계정에 안전하게 보관돼요.':'로그인은 선택이에요. 로그인하지 않아도 모든 기능을 쓸 수 있고, 기록은 이 기기에 저장돼요. 나중에 「클라우드 백업」에서 로그인할 수 있어요.')+(standalone&&isIOS?' 홈 화면 앱에서는 Google 로그인이 막힐 수 있어요. 그럴 땐 Safari에서 이 주소를 열어 로그인해 주세요.':'')+'</p></div>';
+  +'<p class="ss-note">'+(O.loginToRecord?'로그인하지 않아도 빈 화면이나 <b>예시 데이터</b>로 둘러볼 수 있어요. <b>저장</b>은 Google로 로그인한 뒤에만 되고, 배치도는 <b>내 Google 계정</b>에만 보관돼요.':'로그인은 선택이에요. 로그인하지 않아도 모든 기능을 쓸 수 있고, 기록은 이 기기에 저장돼요. 나중에 「클라우드 백업」에서 로그인할 수 있어요.')+(standalone&&isIOS?' 홈 화면 앱에서는 Google 로그인이 막힐 수 있어요. 그럴 땐 Safari에서 이 주소를 열어 로그인해 주세요.':'')+'</p></div>';
  if(startEl.getAttribute('data-h')!==h){startEl.innerHTML=h;startEl.setAttribute('data-h',h)}
  startEl.hidden=false;
  startEl.querySelectorAll('[data-ss]').forEach(function(b){b.onclick=b.getAttribute('data-ss')==='in'?function(){if(!F){err='';loading=null;render();load().then(render);return}login()}:startSkip})}
@@ -310,6 +310,4 @@ addEventListener('online',function(){online=true;pullWait=false;if(O&&O.cloudFir
 document.addEventListener('visibilitychange',function(){if(!user)return;if(document.hidden)flush();else schedule(300)});   // v21: 숨겨질 때 올리고, 다시 보이면 바로 받아오기
 addEventListener('pagehide',flush);
 addEventListener('focusout',function(){if(user&&!mock)pendSoon()});
-/* 화면 캡처·테스트용 가짜 로그인: localhost에서만 (실제 사이트에서는 없음) */
-if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname))window.CloudSync._mock=function(m){mock=m||false;ready=true;render()};
 })();

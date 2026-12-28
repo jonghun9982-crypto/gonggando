@@ -13,16 +13,7 @@ addEventListener('pointerdown',function(){down=true;lastTouch=Date.now()},true);
 addEventListener('pointerup',function(){down=false;lastTouch=Date.now()},true);
 addEventListener('pointercancel',function(){down=false},true);
 
-function stashLegacy(){
-  var t=rawGet(KEY);if(!t)return '';
-  var p=null;try{p=JSON.parse(t)}catch(e){}
-  if(!p||p.version!==1||!p.room)return '';
-  var d=new Date(),day=d.getFullYear()+('0'+(d.getMonth()+1)).slice(-2)+('0'+d.getDate()).slice(-2);
-  var key='gonggando.legacy.local.'+day,n=2;
-  while(rawGet(key)!=null){key='gonggando.legacy.local.'+day+'-'+(n++)}
-  try{localStorage.setItem(key,JSON.stringify({at:new Date().toISOString(),app:'gonggando',plan:p}))}catch(e){return ''}
-  return key;
-}
+function stashLegacy(){return ''}   // 시안: 기기 배치도를 따로 보관하지 않아요
 function wipeLocal(){if(GG)GG.raw.del(KEY);else try{localStorage.removeItem(KEY)}catch(e){}}
 function legacyKeys(){var out=[];try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf('gonggando.legacy.local.')===0)out.push(k)}}catch(e){}return out.sort()}
 function legacyInfo(k){try{var o=JSON.parse(localStorage.getItem(k)||'null');return {at:o&&o.at||'',o:o,p:o&&o.plan}}catch(e){return {at:'',o:null,p:null}}}
@@ -34,18 +25,7 @@ function legacyExport(k){
   document.body.appendChild(a);a.click();
   setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500);
 }
-function legacyHTML(){
-  var ks=legacyKeys();if(!ks.length)return '';
-  return '<div class="cs-legacy"><b>📦 이 기기에 남아 있던 예전 배치도</b>'
-   +'<p>로그인하기 전에 이 기기에 있던 배치도를 따로 보관했어요. 계정 배치도에는 합치지 않았어요. 필요하면 파일로 내려받을 수 있어요.</p>'
-   +ks.map(function(k){
-     var inf=legacyInfo(k),dt=inf.at?new Date(inf.at):null,p=inf.p||{};
-     var parts=[];if(p.room&&p.room.name)parts.push(p.room.name);if(Array.isArray(p.zones))parts.push('공간 '+p.zones.length+'개');if(Array.isArray(p.furniture))parts.push('가구 '+p.furniture.length+'개');
-     return '<div class="cs-lg-row"><span>'+(dt?(dt.getMonth()+1)+'월 '+dt.getDate()+'일 보관':'보관본')+(parts.length?' · '+parts.join(' · '):'')+'</span></div>'
-      +'<div class="cs-row"><button type="button" class="cs-btn" data-lg="ex" data-k="'+k+'">파일로 내보내기</button>'
-      +'<button type="button" class="cs-btn" data-lg="del" data-k="'+k+'">보관본 지우기</button></div>';
-   }).join('')+'</div>';
-}
+function legacyHTML(){return ''}   // 시안: 예전 기기 배치도 내보내기 화면 없음
 
 function start(){if(!window.CloudSync)return;
  var set=Storage.prototype.setItem,del=Storage.prototype.removeItem;
@@ -53,12 +33,12 @@ function start(){if(!window.CloudSync)return;
  Storage.prototype.removeItem=function(k){var had=this===localStorage&&k===KEY?rawGet(KEY):null;del.call(this,k);if(had!=null&&rawGet(KEY)==null)CloudSync.changed()};
  CloudSync.init({app:'gonggando',title:'공간도',compact:true,lineBottom:'calc(196px + env(safe-area-inset-bottom))',
   loginToRecord:true,cloudFirst:true,showLogout:true,
-  cacheKey:'gonggando.cache.uid',
+  cacheKey:'gonggando.cache.uid.memory',
   stashLegacy:stashLegacy,wipeLocal:wipeLocal,
   onReady:function(){try{window.GGGate&&GGGate.refresh()}catch(e){}},
   start:{title:'공간도',icon:'/gonggando/favicon.svg',
    lead:'사무실 <b>배치도</b>를 m 단위로 그려요.',
-   feats:['폰·아이패드·PC에서 같은 배치도','기기를 바꿔도 클라우드에서 복구'],
+   feats:['폰·아이패드·PC에서 같은 배치도','기기를 바꿔도 Google 계정에서 복구'],
    theme:{bg:'#ffffff',fg:'#1b1914',sub:'#5f6b66',line:'#c9d3cf',ac:'#2d4a3e',acfg:'#ffffff',btn:'#2d4a3e',btnfg:'#ffffff',bd:'0',r:'14px'}},
   what:'지금 배치도(바닥·공간·가구)',
   note:'지금 배치도 한 장이 계정에 맞춰져요.',
@@ -80,16 +60,16 @@ function start(){if(!window.CloudSync)return;
   read:function(){var m=new Map(),t=rd();if(t)m.set('plan',t);return Promise.resolve(m)},
   write:function(M,opt){
    opt=opt||{};
-   var next=JSON.stringify(M.has('plan')&&M.get('plan')&&M.get('plan').room?M.get('plan'):EMPTY);
-   var cur=rawGet(KEY);
+   var plan=M.has('plan')&&M.get('plan')&&M.get('plan').room?M.get('plan'):EMPTY;
+   var next=JSON.stringify(plan);
+   var cur=GG&&GG.mem?GG.mem.get():rawGet(KEY);
    if(opt.replace){
-     // 클라우드 내용으로 이 기기 사본을 바꿈. 클라우드가 비어 있으면 빈 배치도로 시작 (기본 예시 배치도를 쓰지 않음)
-     try{sessionStorage.setItem('gg.reload','1')}catch(e){}
-     (GG?GG.raw.set(KEY,next):localStorage.setItem(KEY,next));
-     setTimeout(function(){location.reload()},250);
+     // 시안: 클라우드 내용으로 메모리 배치도를 바꾸고 화면만 새로 그려요 (새로고침 없음). 클라우드가 비어 있으면 빈 배치도.
+     if(GG&&GG.raw)GG.raw.set(KEY,next);
+     if(GG&&GG.mem)GG.mem.showPlan(plan);
      return Promise.resolve();
    }
-   if(cur!==next){(GG?GG.raw.set(KEY,next):localStorage.setItem(KEY,next));setTimeout(function(){location.reload()},300)}
+   if(cur!==next){if(GG&&GG.raw)GG.raw.set(KEY,next);if(GG&&GG.mem)GG.mem.showPlan(plan)}
    return Promise.resolve()}});
 }
 var go=function(){setTimeout(start,2900)};if(document.readyState==='complete')go();else addEventListener('load',go);
